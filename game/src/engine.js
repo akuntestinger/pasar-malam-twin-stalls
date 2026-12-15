@@ -39,7 +39,7 @@ const state = {
   hintsLeft: 3, hintsUsed: 0,
   hintTarget: null, wrongMark: null, // {panel, x, y}
   reticle: { panel: 1, x: 300, y: 230, visible: false },
-  magnifierOn: false, magnifierHeld: false,
+  magnifierOn: false, magnifierHeld: false, lensSize: null, // null = LENS_SIZE; shot states may stage a smaller lens
   hover: null, // {panel, x, y, clientX, clientY}
   paused: false, complete: false, frozen: false, // frozen = screenshot state
   toastTimer: 0, hintTimer: 0, wrongTimer: 0,
@@ -163,6 +163,7 @@ function renderLens() {
   const rect = panelEl.getBoundingClientRect();
   const sceneSvg = panelEl.querySelector('.scene-wrap svg.scene');
   if (!sceneSvg) return;
+  const lensSize = state.lensSize || LENS_SIZE;
   const innerW = rect.width * LENS_ZOOM;
   const innerH = rect.height * LENS_ZOOM;
   els.lens.innerHTML = sceneSvg.outerHTML;
@@ -172,9 +173,11 @@ function renderLens() {
   clone.style.width = `${innerW}px`;
   clone.style.height = `${innerH}px`;
   clone.style.transform =
-    `translate(${LENS_SIZE / 2 - (x / 600) * innerW}px, ${LENS_SIZE / 2 - (y / 460) * innerH}px)`;
-  els.lens.style.left = `${clientX - LENS_SIZE / 2}px`;
-  els.lens.style.top = `${clientY - LENS_SIZE / 2}px`;
+    `translate(${lensSize / 2 - (x / 600) * innerW}px, ${lensSize / 2 - (y / 460) * innerH}px)`;
+  els.lens.style.width = `${lensSize}px`;
+  els.lens.style.height = `${lensSize}px`;
+  els.lens.style.left = `${clientX - lensSize / 2}px`;
+  els.lens.style.top = `${clientY - lensSize / 2}px`;
   els.lens.classList.remove('hidden');
 }
 
@@ -341,11 +344,14 @@ const SHOT_STATES = {
     found: 4, seconds: 72, score: 1240, hintsLeft: 2, mistakes: 1,
   },
   rain: {
+    // Found rings are spread across the stall (no clustered overlap) and the
+    // lens is staged smaller over the candy jar, so the sign text and both
+    // panels stay fully readable while magnifier + hint are active.
     chapter: 'rainy-night',
-    mutations: ['cat-vanish', 'lantern-vanish', 'moon-flip', 'mango-count',
-      'drink-bottles', 'watermelon', 'candy-jar', 'satay-count', 'sign-icon', 'crate-stencil'],
+    mutations: ['cat-vanish', 'mango-count', 'star-cluster', 'moon-flip',
+      'price-tag', 'bicycle-wheel', 'sign-icon', 'candy-jar', 'bulb-dark', 'crate-stencil'],
     found: 6, seconds: 96, score: 1680, hintsLeft: 1, mistakes: 1,
-    hintOn: 'crate-stencil', magnifierAt: { panel: 1, x: 436, y: 244 },
+    hintOn: 'crate-stencil', magnifierAt: { panel: 1, x: 442, y: 250 }, lensSize: 152,
   },
   golden: {
     chapter: 'golden-hour',
@@ -396,6 +402,7 @@ function stageShotState(name) {
   render();
   if (shot.magnifierAt) {
     state.magnifierOn = true;
+    if (shot.lensSize) state.lensSize = shot.lensSize;
     requestAnimationFrame(() => {
       const rect = els.panels[shot.magnifierAt.panel].getBoundingClientRect();
       state.hover = {
